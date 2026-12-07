@@ -1,7 +1,8 @@
 
 "use client";
 
-import {useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { motion, useScroll, useTransform } from "motion/react";
 
 type Meal = {
   id: number;
@@ -1020,6 +1021,31 @@ function handleToggleAvailability(id: number) {
 
 
 export default function Home() {
+    // HERO SCROLL ANIMATION
+  const heroRef = useRef<HTMLElement | null>(null);
+
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ["start end", "end start"],
+  });
+
+  const foodY = useTransform(
+    scrollYProgress,
+    [0, 0.5, 1],
+    [80, 0, -80]
+  );
+
+  const foodRotate = useTransform(
+    scrollYProgress,
+    [0, 0.5, 1],
+    [-20, 0, 20]
+  );
+
+  const foodScale = useTransform(
+    scrollYProgress,
+    [0, 0.5, 1],
+    [0.85, 1, 0.9]
+  );
   const [activeCategory, setActiveCategory] = useState("All");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
@@ -1549,7 +1575,7 @@ return showAdmin ? (
       {/* HERO */}
       
 {/* HERO SECTION */}
-<section className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-12 md:grid-cols-2 md:px-10 md:py-20">
+<section ref={heroRef} className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-12 md:grid-cols-2 md:px-10 md:py-20">
 
   <div>
     <span className="inline-block rounded-full bg-[#FFE2C4] px-4 py-2 text-xs font-bold text-[#C52E1B]">
@@ -1603,11 +1629,16 @@ return showAdmin ? (
   <div className="relative">
     <div className="absolute -inset-3 rotate-3 rounded-[35px] bg-[#F07000]/15" />
 
-    <img
-      src="https://images.unsplash.com/photo-1547592180-85f173990554?w=1200"
-      alt="Beautifully presented restaurant meal"
-      className="relative h-[350px] w-full rounded-[30px] object-cover shadow-xl md:h-[470px]"
-    />
+    <motion.img
+  src="https://images.unsplash.com/photo-1547592180-85f173990554?w=1200"
+  alt="Beautifully presented restaurant meal"
+  style={{
+    y: foodY,
+    rotate: foodRotate,
+    scale: foodScale,
+  }}
+  className="relative h-[350px] w-full rounded-[30px] object-cover shadow-xl md:h-[470px]"
+/>
 
     <div className="absolute bottom-5 left-5 rounded-2xl bg-white px-5 py-4 shadow-lg">
       <p className="text-xs text-[#777]">Your next favourite meal</p>
