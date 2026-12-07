@@ -26,6 +26,13 @@ type OrderStatus =
   | "Completed"
   | "Cancelled";
 
+type OrderActivity = {
+  id: number;
+  status: OrderStatus;
+  message: string;
+  createdAt: string;
+};
+
 type Order = {
   reference: string;
   name: string;
@@ -37,6 +44,9 @@ type Order = {
   items: CartItem[];
   status: OrderStatus;
   createdAt: string;
+  activities: OrderActivity[];
+  estimatedPrepTime: number;
+  estimatedReadyAt: string;
 };
 
 
@@ -110,6 +120,8 @@ function AdminDashboard({
   orders,
   menuMeals,
   notifications,
+  defaultPrepTime,
+  onUpdatePrepTime,
   onBack,
   onUpdateStatus,
   onUpdateMeals,
@@ -124,6 +136,8 @@ function AdminDashboard({
   onUpdateMeals: (meals: Meal[]) => void;
   onMarkNotificationRead: (id: number) => void;
   onMarkAllNotificationsRead: () => void;
+  defaultPrepTime: number;
+  onUpdatePrepTime: (time: number) => void;
 }) {
 
    const [activeOrderFilter, setActiveOrderFilter] = useState<
@@ -131,6 +145,12 @@ function AdminDashboard({
   >("All");
 
   const [showMenuManagement, setShowMenuManagement] = useState(false);
+
+  const [showNotifications, setShowNotifications] = useState(false);
+
+const unreadNotifications = notifications.filter(
+  (notification) => !notification.read
+);
 
 const [editingMeal, setEditingMeal] = useState<Meal | null>(null);
 
@@ -258,7 +278,7 @@ function handleToggleAvailability(id: number) {
             </p>
           </div>
 
-                   <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-3">
             <button
               type="button"
               onClick={() => setShowMenuManagement(!showMenuManagement)}
@@ -273,9 +293,123 @@ function handleToggleAvailability(id: number) {
             >
               ← Back to Menu
             </button>
+            <button
+              type="button"
+              onClick={() => setShowNotifications(!showNotifications)}
+              className="relative rounded-xl border border-[#E8E1D7] bg-white px-5 py-3 font-semibold text-[#171717] transition hover:bg-[#FFE2C4]"
+            >
+              Notifications
+
+              {unreadNotifications.length > 0 && (
+                <span className="ml-2 rounded-full bg-[#C52E1B] px-2 py-1 text-xs font-bold text-white">
+                  {unreadNotifications.length}
+                </span>
+              )}
+            </button>
           </div>
         </div>
 
+{!showMenuManagement && (
+  <div className="mb-6 rounded-2xl border border-[#E8E1D7] bg-white p-5">
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h3 className="font-bold text-[#171717]">
+          Preparation Time Settings
+        </h3>
+
+        <p className="mt-1 text-sm text-gray-500">
+          Set the default estimated preparation time for new orders.
+        </p>
+      </div>
+
+      <div>
+        <select
+          value={defaultPrepTime}
+          onChange={(event) =>
+            onUpdatePrepTime(Number(event.target.value))
+          }
+          className="rounded-xl border border-[#E8E1D7] bg-white px-4 py-3 text-sm font-semibold text-[#171717] outline-none focus:border-[#F07000]"
+        >
+          <option value={10}>10 minutes</option>
+          <option value={15}>15 minutes</option>
+          <option value={20}>20 minutes</option>
+          <option value={25}>25 minutes</option>
+          <option value={30}>30 minutes</option>
+          <option value={40}>40 minutes</option>
+          <option value={45}>45 minutes</option>
+          <option value={60}>60 minutes</option>
+        </select>
+      </div>
+    </div>
+  </div>
+)}
+
+{showNotifications && !showMenuManagement && (
+  <div className="mb-8 rounded-2xl border border-[#E8E1D7] bg-white p-6 shadow-sm">
+    <div className="mb-5 flex items-center justify-between gap-3">
+      <h2 className="text-xl font-bold text-[#171717]">
+        Notifications
+      </h2>
+
+      {unreadNotifications.length > 0 && (
+        <button
+          type="button"
+          onClick={onMarkAllNotificationsRead}
+          className="text-sm font-semibold text-[#D95F00] transition hover:text-[#C52E1B]"
+        >
+          Mark all as read
+        </button>
+      )}
+    </div>
+
+    {notifications.length === 0 ? (
+      <p className="text-sm text-gray-500">
+        No notifications yet.
+      </p>
+    ) : (
+      <div className="space-y-3">
+        {notifications.map((notification) => (
+          <div
+            key={notification.id}
+            className={`rounded-xl border p-4 ${
+              notification.read
+                ? "border-[#E8E1D7] bg-white"
+                : "border-[#FFE2C4] bg-[#FFF8F0]"
+            }`}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-bold text-[#171717]">
+                  {notification.title}
+                </p>
+
+                <p className="mt-1 text-sm text-gray-600">
+                  {notification.message}
+                </p>
+
+                <p className="mt-2 text-xs text-gray-500">
+                  {new Date(notification.createdAt).toLocaleString()}
+                </p>
+              </div>
+
+              {!notification.read && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onMarkNotificationRead(notification.id)
+                  }
+                  className="shrink-0 text-xs font-semibold text-[#D95F00] hover:text-[#C52E1B]"
+                >
+                  Mark as read
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+)}
 
 
 {!showMenuManagement && (
@@ -481,6 +615,45 @@ function handleToggleAvailability(id: number) {
                   {order.instructions}
                 </div>
               )}
+
+              <div className="mb-6 rounded-xl border border-[#E8E1D7] bg-[#FAF8F4] p-4">
+              <h3 className="mb-4 font-bold text-[#171717]">
+                Order Activity
+              </h3>
+
+              {(order.activities ?? []).length === 0 ? (
+                <p className="text-sm text-gray-500">
+                  No activity history available for this order.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {[...(order.activities ?? [])]
+                    .reverse()
+                    .map((activity) => (
+                      <div
+                        key={activity.id}
+                        className="flex items-start gap-3"
+                      >
+                        <div className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-[#F07000]" />
+
+                        <div>
+                          <p className="text-sm font-semibold text-[#171717]">
+                            {activity.status}
+                          </p>
+
+                          <p className="text-sm text-gray-600">
+                            {activity.message}
+                          </p>
+
+                          <p className="mt-1 text-xs text-gray-400">
+                            {new Date(activity.createdAt).toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </div>
 
               {order.status !== "Completed" &&
                 order.status !== "Cancelled" && (
@@ -863,6 +1036,8 @@ const [specialInstructions, setSpecialInstructions] = useState("");
 
 const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
 
+const [referenceCopied, setReferenceCopied] = useState(false);
+
 
 const [trackingOpen, setTrackingOpen] = useState(false);
 
@@ -870,13 +1045,48 @@ const [trackingReference, setTrackingReference] = useState("");
 const [trackingPhone, setTrackingPhone] = useState("");
 
 const [trackingResult, setTrackingResult] = useState<Order | null>(null);
+const [showFullTimeline, setShowFullTimeline] = useState(false);
 const [trackingError, setTrackingError] = useState("");
 
 
 const [orders, setOrders] = useState<Order[]>([]);
+const [defaultPrepTime, setDefaultPrepTime] = useState(25);
+const [prepTimeLoaded, setPrepTimeLoaded] = useState(false);
+
+useEffect(() => {
+  const savedPrepTime = localStorage.getItem(
+    "opuruiche_default_prep_time"
+  );
+
+  if (savedPrepTime) {
+    const parsedPrepTime = Number(savedPrepTime);
+
+    if (
+      Number.isFinite(parsedPrepTime) &&
+      parsedPrepTime > 0
+    ) {
+      setDefaultPrepTime(parsedPrepTime);
+    }
+  }
+
+  setPrepTimeLoaded(true);
+}, []);
+
+
+useEffect(() => {
+  if (!prepTimeLoaded) return;
+
+  localStorage.setItem(
+    "opuruiche_default_prep_time",
+    String(defaultPrepTime)
+  );
+}, [defaultPrepTime, prepTimeLoaded]);
+
+
 const [notifications, setNotifications] = useState<
   RestaurantNotification[]
 >([]);
+const [notificationsLoaded, setNotificationsLoaded] = useState(false);
 const [menuMeals, setMenuMeals] = useState<Meal[]>(meals);
 const [menuLoaded, setMenuLoaded] = useState(false);
 const [ordersLoaded, setOrdersLoaded] = useState(false);
@@ -889,6 +1099,34 @@ const [searchTerm, setSearchTerm] = useState("");
 const [sortOrder, setSortOrder] = useState<"newest" | "oldest">(
   "newest"
 );
+
+
+
+useEffect(() => {
+  const savedNotifications = localStorage.getItem(
+    "opuruiche_notifications"
+  );
+
+  if (savedNotifications) {
+    try {
+      setNotifications(JSON.parse(savedNotifications));
+    } catch (error) {
+      console.error("Failed to load notifications:", error);
+    }
+  }
+
+  setNotificationsLoaded(true);
+}, []);
+
+
+useEffect(() => {
+  if (!notificationsLoaded) return;
+
+  localStorage.setItem(
+    "opuruiche_notifications",
+    JSON.stringify(notifications)
+  );
+}, [notifications, notificationsLoaded]);
 
 
 
@@ -970,17 +1208,31 @@ if (unavailableItems.length > 0) {
 }
 
 
-  const order: Order = {
-    reference: `OP-${Date.now().toString().slice(-8)}`,
-    name: customerName.trim(),
-    phone: customerPhone.trim(),
-    total: cartTotal,
-    type: orderType,
-    tableNumber: orderType === "dine-in" ? tableNumber.trim() : "",
-    instructions: specialInstructions.trim(),
-    items: [...cart],
-    status: "Pending",
-    createdAt: new Date().toISOString(),
+const order: Order = {
+  reference: `OP-${Date.now().toString().slice(-8)}`,
+  name: customerName.trim(),
+  phone: customerPhone.trim(),
+  total: cartTotal,
+  type: orderType,
+  tableNumber: orderType === "dine-in" ? tableNumber.trim() : "",
+  instructions: specialInstructions.trim(),
+  items: [...cart],
+  status: "Pending",
+  createdAt: new Date().toISOString(),
+
+  estimatedPrepTime: defaultPrepTime,
+  estimatedReadyAt: new Date(
+    Date.now() + defaultPrepTime * 60 * 1000
+  ).toISOString(),
+
+  activities: [
+    {
+      id: Date.now(),
+      status: "Pending",
+      message: "Order placed successfully.",
+      createdAt: new Date().toISOString(),
+    },
+  ],
   };
 
   setOrders((previousOrders) => [order, ...previousOrders]);
@@ -996,6 +1248,8 @@ setNotifications((previousNotifications) => [
   },
   ...previousNotifications,
 ]);
+
+  setReferenceCopied(false);
 
   setConfirmedOrder(order);
 
@@ -1151,13 +1405,33 @@ function updateOrderStatus(
     (order) => order.reference === reference
   );
 
-  setOrders((previousOrders) =>
-    previousOrders.map((order) =>
-      order.reference === reference
-        ? { ...order, status }
-        : order
-    )
-  );
+  const activityMessages: Record<OrderStatus, string> = {
+  Pending: "Order is awaiting preparation.",
+  Preparing: "Restaurant staff started preparing this order.",
+  Ready: "Order is ready for collection.",
+  Completed: "Order has been completed successfully.",
+  Cancelled: "Order has been cancelled.",
+};
+
+setOrders((previousOrders) =>
+  previousOrders.map((order) =>
+    order.reference === reference
+      ? {
+          ...order,
+          status,
+          activities: [
+            ...(order.activities ?? []),
+            {
+              id: Date.now(),
+              status,
+              message: activityMessages[status],
+              createdAt: new Date().toISOString(),
+            },
+          ],
+        }
+      : order
+  )
+);
 
   if (
     status === "Cancelled" &&
@@ -1184,6 +1458,8 @@ return showAdmin ? (
   orders={orders}
   menuMeals={menuMeals}
   notifications={notifications}
+  defaultPrepTime={defaultPrepTime}
+  onUpdatePrepTime={setDefaultPrepTime}
   onBack={() => setShowAdmin(false)}
   onUpdateStatus={updateOrderStatus}
   onUpdateMeals={setMenuMeals}
@@ -2023,44 +2299,171 @@ return showAdmin ? (
       ) : (
         <div className="space-y-5">
 
-          <div className="rounded-2xl bg-[#F5F0E7] p-5">
-            <p className="text-sm text-gray-500">Order Reference</p>
-            <p className="mt-1 font-bold text-[#171717]">
-              {trackingResult.reference}
-            </p>
+          <div className="rounded-2xl bg-[#F5F0E7] p-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs text-gray-500">Order Reference</p>
+                <p className="mt-1 font-bold text-[#171717]">
+                  {trackingResult.reference}
+                </p>
+              </div>
 
-            <p className="mt-4 text-sm text-gray-500">Customer</p>
-            <p className="mt-1 font-bold text-[#171717]">
-              {trackingResult.name}
-            </p>
+              <div className="text-right">
+                <p className="text-xs text-gray-500">Order Total</p>
+                <p className="mt-1 text-lg font-extrabold text-[#C52E1B]">
+                  {formatPrice(trackingResult.total)}
+                </p>
+              </div>
+            </div>
 
-            <p className="mt-4 text-sm text-gray-500">Order Total</p>
-            <p className="mt-1 text-xl font-extrabold text-[#C52E1B]">
-              {formatPrice(trackingResult.total)}
-            </p>
-          </div>
-
-          <div>
-            <p className="mb-3 text-sm font-bold text-[#171717]">
-              Current Order Status
-            </p>
-
-            <div className="rounded-xl border border-[#E8E1D7] p-4">
-              <p className="text-lg font-bold text-[#F07000]">
-                {trackingResult.status}
-              </p>
-              <p className="mt-1 text-sm text-gray-500">
-                {trackingResult.status === "Pending"
-                  ? "Your order has been received."
-                  : trackingResult.status === "Preparing"
-                  ? "Our kitchen is preparing your order."
-                  : trackingResult.status === "Ready"
-                  ? "Your order is ready!"
-                  : trackingResult.status === "Completed"
-                  ? "Your order has been completed. Thank you!"
-                  : "This order has been cancelled."}
+            <div className="mt-3 border-t border-[#D9D2C8] pt-3">
+              <p className="text-xs text-gray-500">Customer</p>
+              <p className="mt-1 text-sm font-bold text-[#171717]">
+                {trackingResult.name}
               </p>
             </div>
+          </div>
+
+{(trackingResult.status === "Pending" ||
+  trackingResult.status === "Preparing") &&
+  trackingResult.estimatedReadyAt && (
+    <div className="rounded-xl border border-[#FFE2C4] bg-[#FFF8F0] px-4 py-3">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold text-[#171717]">
+            Estimated Preparation Time
+          </p>
+          <p className="mt-1 text-xl font-extrabold text-[#F07000]">
+            {trackingResult.estimatedPrepTime} minutes
+          </p>
+        </div>
+
+        <div className="text-right">
+          <p className="text-xs text-gray-500">Estimated ready time</p>
+          <p className="mt-1 text-sm font-bold text-[#171717]">
+            {new Date(
+              trackingResult.estimatedReadyAt
+            ).toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+          </p>
+        </div>
+      </div>
+
+      <p className="mt-2 text-[11px] text-gray-500">
+        Preparation time is an estimate and may vary.
+      </p>
+    </div>
+  )}
+
+         <div className="rounded-xl border border-[#E8E1D7] px-4 py-3">
+  <div className="flex items-center justify-between gap-3">
+    <p className="text-xs font-semibold text-gray-500">
+      CURRENT ORDER STATUS
+    </p>
+
+    <p className="text-sm font-extrabold text-[#F07000]">
+      {trackingResult.status}
+    </p>
+  </div>
+
+  <p className="mt-1 text-xs text-gray-500">
+    {trackingResult.status === "Pending"
+      ? "Your order has been received."
+      : trackingResult.status === "Preparing"
+      ? "Our kitchen is preparing your order."
+      : trackingResult.status === "Ready"
+      ? "Your order is ready!"
+      : trackingResult.status === "Completed"
+      ? "Your order has been completed. Thank you!"
+      : "This order has been cancelled."}
+  </p>
+</div>
+          
+          {trackingResult.status === "Pending" && (
+            <button
+              type="button"
+              onClick={() => {
+                const confirmed = window.confirm(
+                  "Are you sure you want to cancel this order? This action cannot be undone."
+                );
+
+                if (confirmed) {
+                  updateOrderStatus(
+                    trackingResult.reference,
+                    "Cancelled"
+                  );
+                }
+              }}
+              className="mt-4 w-full rounded-xl border border-red-500 px-5 py-3 font-semibold text-red-600 transition hover:bg-red-500 hover:text-white"
+            >
+              Cancel Order
+            </button>
+          )}
+                    
+          <div className="rounded-2xl border border-[#E8E1D7] p-4">
+            <h3 className="mb-3 font-bold text-[#171717]">
+              Order Activity Timeline
+            </h3>
+
+            {(trackingResult.activities ?? []).length > 1 && (
+  <button
+    type="button"
+    onClick={() =>
+      setShowFullTimeline((previous) => !previous)
+    }
+    className="mb-4 text-sm font-semibold text-[#F07000] transition hover:text-[#C52E1B]"
+  >
+    {showFullTimeline
+      ? "Show Less ↑"
+      : `View Full Activity History (${trackingResult.activities.length}) ↓`}
+  </button>
+)}
+
+            {(trackingResult.activities ?? []).length === 0 ? (
+              <p className="text-sm text-gray-500">
+                No activity history is available for this order.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {[...(trackingResult.activities ?? [])]
+  .slice(showFullTimeline ? 0 : -1)
+  .map(
+                  (activity, index) => (
+                    <div
+                      key={activity.id}
+                      className="flex items-start gap-3"
+                    >
+                      <div className="flex flex-col items-center">
+                        <div className="h-3 w-3 rounded-full bg-[#F07000]" />
+
+                        {index !==
+                          (trackingResult.activities ?? []).length - 1 && (
+                          <div className="mt-1 h-6 w-px bg-[#E8E1D7]" />
+                        )}
+                      </div>
+
+                      <div className="flex-1">
+                        <p className="text-sm font-bold text-[#171717]">
+                          {activity.status}
+                        </p>
+
+                        <p className="mt-1 text-sm text-gray-600">
+                          {activity.message}
+                        </p>
+
+                        <p className="mt-1 text-xs text-gray-400">
+                          {new Date(
+                            activity.createdAt
+                          ).toLocaleString()}
+                        </p>
+                      </div>
+                    </div>
+                  )
+                )}
+              </div>
+            )}
           </div>
 
           <button
@@ -2068,6 +2471,7 @@ return showAdmin ? (
             onClick={() => {
               setTrackingResult(null);
               setTrackingError("");
+              setShowFullTimeline(false);
             }}
             className="w-full rounded-xl border border-[#E8E1D7] px-5 py-3 font-semibold text-[#171717] transition hover:bg-[#F5F0E7]"
           >
@@ -2107,11 +2511,39 @@ return showAdmin ? (
       </p>
 
       <div className="mt-6 rounded-2xl bg-[#F5F0E7] p-5 text-left">
-        <div className="flex justify-between gap-3">
-          <span className="text-sm text-[#777]">Order Reference</span>
-          <span className="font-bold">
+        <div>
+          <p className="text-sm text-[#777]">
+            Your Order Reference
+          </p>
+
+          <p className="mt-2 text-xl font-extrabold tracking-wide text-[#F07000]">
             {confirmedOrder.reference}
-          </span>
+          </p>
+
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(
+                  confirmedOrder.reference
+                );
+                setReferenceCopied(true);
+              } catch {
+                window.alert(
+                  "Unable to copy reference. Please copy it manually."
+                );
+              }
+            }}
+            className="mt-3 rounded-lg border border-[#F07000] px-4 py-2 text-sm font-semibold text-[#F07000] transition hover:bg-[#F07000] hover:text-white"
+          >
+            {referenceCopied ? "✓ Copied!" : "Copy Order Reference"}
+          </button>
+
+          <p className="mt-2 text-xs leading-5 text-[#777]">
+            Please save this reference and the phone number you used
+            when placing your order. You will need both to track
+            your order later.
+          </p>
         </div>
 
         <div className="mt-4 flex justify-between">
